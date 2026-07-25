@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Student Routine & Task Planner</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-color: #f4f7fe;
+            --card-bg: #ffffff;
+            --text-color: #2b3674;
+            --primary: #4318ff;
+            --danger: #ff5e5e;
+            --urgent-important: #ff5e5e;
+            --not-urgent-important: #ffb800;
+            --urgent-not-important: #00d68f;
+            --not-urgent-not-important: #a0aec0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Kanit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #707ebe;
+        }
+
+        /* Banner แจ้งเตือนเปิด Permission */
+        .notification-banner {
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            color: var(--primary);
+            padding: 12px 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+        }
+
+        .btn-notify-enable {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .grid-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0px 18px 40px rgba(112, 144, 176, 0.12);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Form Styling */
+        .task-form {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .task-form {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        input,
+        select,
+        button {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid #e0e5f2;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        button.btn-add {
+            background: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+
+        button.btn-clear-all {
+            background: #fff0f0;
+            color: var(--danger);
+            border: 1px solid #ffcdd2;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button.btn-clear-all:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Priority Matrix Styling */
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .matrix-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .quadrant {
+            border-radius: 12px;
+            padding: 15px;
+            min-height: 180px;
+            background: #fafbfc;
+            border: 2px dashed #e0e5f2;
+        }
+
+        .quadrant h4 {
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .q1 {
+            border-color: var(--urgent-important);
+        }
+
+        .q1 h4 {
+            color: var(--urgent-important);
+        }
+
+        .q2 {
+            border-color: var(--not-urgent-important);
+        }
+
+        .q2 h4 {
+            color: var(--not-urgent-important);
+        }
+
+        .q3 {
+            border-color: var(--urgent-not-important);
+        }
+
+        .q3 h4 {
+            color: var(--urgent-not-important);
+        }
+
+        .q4 {
+            border-color: var(--not-urgent-not-important);
+        }
+
+        .q4 h4 {
+            color: var(--not-urgent-not-important);
+        }
+
+        .task-item {
+            background: white;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .task-title {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .task-date {
+            font-size: 0.75rem;
+            color: #8f9bba;
+        }
+
+        /* Badge สถานะเตือนเวลา */
+        .badge-due {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 6px;
+            font-weight: 500;
+        }
+
+        .badge-today {
+            background: #ffebeb;
+            color: var(--danger);
+        }
+
+        .badge-tomorrow {
+            background: #fff8e6;
+            color: #d97706;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .task-actions i {
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: 0.2s;
+        }
+
+        .btn-done {
+            color: #00d68f;
+        }
+
+        .btn-done:hover {
+            background: #e6fbf4;
+        }
+
+        .btn-delete {
+            color: #ff5e5e;
+        }
+
+        .btn-delete:hover {
+            background: #ffebeb;
+        }
+
+        /* Pomodoro Timer Styling */
+        .pomodoro-box {
+            text-align: center;
+        }
+
+        .timer-display {
+            font-size: 3rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin: 15px 0;
+        }
+
+        .timer-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn-timer {
+            padding: 8px 16px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+
+        .btn-reset {
+            background: #e0e5f2;
+            color: var(--text-color);
+        }
+
+        .stats-box {
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: #707ebe;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-reset-stat {
+            background: transparent;
+            border: none;
+            color: #a0aec0;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .btn-reset-stat:hover {
+            color: var(--danger);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1><i class="fa-solid fa-graduation-cap"></i> Smart Student Planner</h1>
+            <p>ระบบจัดตารางเรียน คำนวณภาระงาน และจัดการเวลาอัจฉริยะ</p>
+        </header>
+
+        <!-- แถบขอสิทธิ์การแจ้งเตือน -->
+        <div class="notification-banner" id="notifyBanner">
+            <span><i class="fa-solid fa-bell"></i> เปิดการแจ้งเตือนจากเบราว์เซอร์มือถือเพื่อรับการเตือนกำหนดส่ง</span>
+            <button class="btn-notify-enable" onclick="requestNotificationPermission()">เปิดการแจ้งเตือน</button>
+        </div>
+
+        <div class="grid-layout">
+            <div class="left-column">
+                <!-- ฟอร์มเพิ่มงาน -->
+                <div class="card">
+                    <div class="card-title"><i class="fa-solid fa-plus-circle"></i> เพิ่มงาน / การบ้านใหม่</div>
+                    <form class="task-form" id="taskForm" style="margin-top: 15px;">
+                        <input type="text" id="taskTitle" placeholder="ชื่อวิชา หรือ ชื่องาน..." required>
+                        <input type="date" id="taskDueDate" required>
+                        <select id="taskPriority">
+                            <option value="q1">ด่วนมาก & สำคัญมาก (Do)</option>
+                            <option value="q2">ไม่ด่วน แต่สำคัญ (Schedule)</option>
+                            <option value="q3">ด่วน แต่ไม่สำคัญ (Delegate)</option>
+                            <option value="q4">ไม่ด่วน & ไม่สำคัญ (Eliminate)</option>
+                        </select>
+                        <button type="submit" class="btn-add"><i class="fa-solid fa-plus"></i> เพิ่ม</button>
+                    </form>
+                </div>
+
+                <!-- Priority Matrix -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fa-solid fa-layer-group"></i> Task Priority Matrix</div>
+                        <button class="btn-clear-all" onclick="clearAllTasks()">
+                            <i class="fa-solid fa-trash-can"></i> ล้างงานทั้งหมด
+                        </button>
+                    </div>
+
+                    <div class="matrix-grid">
+                        <div class="quadrant q1">
+                            <h4><span>🔴 ด่วน & สำคัญ</span> <i class="fa-solid fa-fire"></i></h4>
+                            <div id="list-q1"></div>
+                        </div>
+                        <div class="quadrant q2">
+                            <h4><span>🟡 ไม่ด่วน & สำคัญ</span> <i class="fa-solid fa-calendar-check"></i></h4>
+                            <div id="list-q2"></div>
+                        </div>
+                        <div class="quadrant q3">
+                            <h4><span>🟢 ด่วน & ไม่สำคัญ</span> <i class="fa-solid fa-bolt"></i></h4>
+                            <div id="list-q3"></div>
+                        </div>
+                        <div class="quadrant q4">
+                            <h4><span>⚪ ไม่ด่วน & ไม่สำคัญ</span> <i class="fa-solid fa-trash-can"></i></h4>
+                            <div id="list-q4"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-column">
+                <div class="card">
+                    <div class="card-title"><i class="fa-solid fa-chart-line"></i> Workload Visualizer</div>
+                    <p style="font-size: 0.8rem; color: #707ebe; margin-top: 5px; margin-bottom: 10px;">
+                        กราฟสรุปภาระงานรายสัปดาห์</p>
+                    <canvas id="workloadChart" height="200"></canvas>
+                </div>
+
+                <div class="card pomodoro-box">
+                    <div class="card-title"><i class="fa-solid fa-stopwatch"></i> Focus Pomodoro Timer</div>
+                    <div class="timer-display" id="timerDisplay">25:00</div>
+                    <div class="timer-controls">
+                        <button class="btn-timer" id="startTimerBtn">เริ่มโฟกัส</button>
+                        <button class="btn-timer btn-reset" id="resetTimerBtn">รีเซ็ตนาฬิกา</button>
+                    </div>
+
+                    <div class="stats-box">
+                        <span>วันนี้โฟกัสไปแล้ว: <strong id="focusSessions">0</strong> รอบ (<span
+                                id="focusMinutes">0</span> นาที)</span>
+                        <button class="btn-reset-stat" onclick="resetPomoStats()" title="ล้างสถิติประจำวัน">
+                            <i class="fa-solid fa-rotate-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('student_tasks')) || [];
+        let pomodoroStats = JSON.parse(localStorage.getItem('student_pomo')) || { sessions: 0, minutes: 0 };
+        let swRegistration = null;
+
+        const taskForm = document.getElementById('taskForm');
+        const taskTitle = document.getElementById('taskTitle');
+        const taskDueDate = document.getElementById('taskDueDate');
+        const taskPriority = document.getElementById('taskPriority');
+        let workloadChart;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            registerServiceWorker();
+            checkNotificationPermissionStatus();
+            renderTasks();
+            initChart();
+            updateChart();
+            updatePomoStats();
+        });
+
+        // 1. ลงทะเบียน Service Worker รองรับ Chrome มือถือ
+        function registerServiceWorker() {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => {
+                        swRegistration = reg;
+                        console.log('Service Worker Registered Successfully');
+                        checkUpcomingDueDates();
+                    })
+                    .catch(err => console.error('Service Worker Registration Failed:', err));
+            }
+        }
+
+        // 2. เช็กการอนุญาตแจ้งเตือน
+        function checkNotificationPermissionStatus() {
+            if (!("Notification" in window)) {
+                document.getElementById('notifyBanner').style.display = 'none';
+                return;
+            }
+            if (Notification.permission === "granted") {
+                document.getElementById('notifyBanner').style.display = 'none';
+            }
+        }
+
+        // 3. ขอสิทธิ์จากผู้ใช้
+        function requestNotificationPermission() {
+            if (!("Notification" in window)) {
+                alert("เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน");
+                return;
+            }
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") {
+                    document.getElementById('notifyBanner').style.display = 'none';
+                    triggerMobileNotification("Smart Student Planner", {
+                        body: "เปิดการแจ้งเตือนบนมือถือสำเร็จ!",
+                        icon: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+                        vibrate: [200, 100, 200]
+                    });
+                    checkUpcomingDueDates();
+                }
+            });
+        }
+
+        // 4. ฟังก์ชันส่ง Notification ผ่าน Service Worker (ทำงานได้ทั้ง PC และ Chrome Mobile)
+        function triggerMobileNotification(title, options) {
+            if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                navigator.serviceWorker.controller.postMessage({
+                    type: 'SHOW_NOTIFICATION',
+                    title: title,
+                    options: options
+                });
+            } else if (swRegistration) {
+                swRegistration.showNotification(title, options);
+            } else {
+                new Notification(title, options);
+            }
+        }
+
+        // 5. ระบบตรวจสอบกำหนดส่ง
+        function checkUpcomingDueDates() {
+            if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            tasks.forEach(task => {
+                if (!task.dueDate) return;
+                const dueDate = new Date(task.dueDate);
+                dueDate.setHours(0, 0, 0, 0);
+
+                const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
+                const notifiedKey = `notified_${task.id}_${today.toISOString().split('T')[0]}`;
+
+                if (diffDays >= 0 && diffDays <= 1 && !localStorage.getItem(notifiedKey)) {
+                    let textMsg = diffDays === 0 ? `🔥 งาน "${task.title}" ครบกำหนดส่งวันนี้!` : `⏰ งาน "${task.title}" ต้องส่งพรุ่งนี้แล้วนะ!`;
+
+                    triggerMobileNotification("แจ้งเตือนกำหนดส่งงาน!", {
+                        body: textMsg,
+                        icon: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+                        vibrate: [300, 100, 300], // ให้มือถือสั่นเมื่อแจ้งเตือนเข้า
+                        badge: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+                    });
+
+                    localStorage.setItem(notifiedKey, "true");
+                }
+            });
+        }
+
+        setInterval(checkUpcomingDueDates, 3600000); // ตรวจสอบทุก 1 ชั่วโมง
+
+        // --- Task CRUD Functions ---
+        taskForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newTask = {
+                id: Date.now(),
+                title: taskTitle.value,
+                dueDate: taskDueDate.value,
+                priority: taskPriority.value
+            };
+            tasks.push(newTask);
+            saveAndRefresh();
+            checkUpcomingDueDates();
+            taskTitle.value = '';
+            taskDueDate.value = '';
+        });
+
+        function deleteSingleTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveAndRefresh();
+        }
+
+        function clearAllTasks() {
+            if (tasks.length === 0) {
+                alert("ไม่มีรายการงานให้ลบ");
+                return;
+            }
+            if (confirm("คุณแน่ใจหรือไม่ว่าต้องการลบรายการงานทั้งหมด?")) {
+                tasks = [];
+                saveAndRefresh();
+            }
+        }
+
+        function resetPomoStats() {
+            if (confirm("ต้องการรีเซ็ตสถิติเวลาโฟกัสของวันนี้ใช่หรือไม่?")) {
+                pomodoroStats = { sessions: 0, minutes: 0 };
+                localStorage.removeItem('student_pomo');
+                updatePomoStats();
+            }
+        }
+
+        function saveAndRefresh() {
+            localStorage.setItem('student_tasks', JSON.stringify(tasks));
+            renderTasks();
+            updateChart();
+        }
+
+        function renderTasks() {
+            ['q1', 'q2', 'q3', 'q4'].forEach(q => {
+                document.getElementById(`list-${q}`).innerHTML = '';
+            });
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            tasks.forEach(task => {
+                let dueBadgeHTML = '';
+                if (task.dueDate) {
+                    const dueDate = new Date(task.dueDate);
+                    dueDate.setHours(0, 0, 0, 0);
+                    const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
+
+                    if (diffDays === 0) {
+                        dueBadgeHTML = `<span class="badge-due badge-today">ส่งวันนี้</span>`;
+                    } else if (diffDays === 1) {
+                        dueBadgeHTML = `<span class="badge-due badge-tomorrow">ส่งพรุ่งนี้</span>`;
+                    }
+                }
+
+                const taskEl = document.createElement('div');
+                taskEl.className = 'task-item';
+                taskEl.innerHTML = `
+                    <div class="task-info">
+                        <span class="task-title">${escapeHtml(task.title)} ${dueBadgeHTML}</span>
+                        <span class="task-date"><i class="fa-regular fa-calendar"></i> ${task.dueDate}</span>
+                    </div>
+                    <div class="task-actions">
+                        <i class="fa-solid fa-check btn-done" onclick="deleteSingleTask(${task.id})" title="เสร็จสิ้น"></i>
+                        <i class="fa-solid fa-trash-can btn-delete" onclick="deleteSingleTask(${task.id})" title="ลบรายการนี้"></i>
+                    </div>
+                `;
+                const container = document.getElementById(`list-${task.priority}`);
+                if (container) container.appendChild(taskEl);
+            });
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/[&<>"']/g, function (m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+
+        // --- Chart & Pomodoro ---
+        function initChart() {
+            const ctx = document.getElementById('workloadChart').getContext('2d');
+            workloadChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['สัปดาห์นี้', 'สัปดาห์หน้า', '+2 สัปดาห์', '+3 สัปดาห์'],
+                    datasets: [{
+                        label: 'จำนวนงาน (ชิ้น)',
+                        data: [0, 0, 0, 0],
+                        backgroundColor: '#4318ff',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function updateChart() {
+            const now = new Date();
+            const weekCounts = [0, 0, 0, 0];
+
+            tasks.forEach(task => {
+                if (!task.dueDate) return;
+                const dueDate = new Date(task.dueDate);
+                const diffTime = dueDate - now;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                if (diffDays >= 0 && diffDays <= 7) weekCounts[0]++;
+                else if (diffDays > 7 && diffDays <= 14) weekCounts[1]++;
+                else if (diffDays > 14 && diffDays <= 21) weekCounts[2]++;
+                else if (diffDays > 21 && diffDays <= 28) weekCounts[3]++;
+            });
+
+            workloadChart.data.datasets[0].data = weekCounts;
+            workloadChart.update();
+        }
+
+        let timerSeconds = 25 * 60;
+        let timerInterval = null;
+        let isRunning = false;
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const startBtn = document.getElementById('startTimerBtn');
+        const resetBtn = document.getElementById('resetTimerBtn');
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        startBtn.addEventListener('click', () => {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                startBtn.textContent = 'เริ่มต่อ';
+                isRunning = false;
+            } else {
+                isRunning = true;
+                startBtn.textContent = 'พักชั่วคราว';
+                timerInterval = setInterval(() => {
+                    if (timerSeconds > 0) {
+                        timerSeconds--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        triggerMobileNotification('🎉 Pomodoro Completed!', {
+                            body: 'ครบเวลา 25 นาทีแล้ว! ได้เวลาพักผ่อนสั้นๆ',
+                            vibrate: [200, 100, 200]
+                        });
+                        pomodoroStats.sessions += 1;
+                        pomodoroStats.minutes += 25;
+                        localStorage.setItem('student_pomo', JSON.stringify(pomodoroStats));
+                        updatePomoStats();
+                        resetTimer();
+                    }
+                }, 1000);
+            }
+        });
+
+        resetBtn.addEventListener('click', resetTimer);
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            timerSeconds = 25 * 60;
+            startBtn.textContent = 'เริ่มโฟกัส';
+            updateTimerDisplay();
+        }
+
+        function updatePomoStats() {
+            document.getElementById('focusSessions').textContent = pomodoroStats.sessions;
+            document.getElementById('focusMinutes').textContent = pomodoroStats.minutes;
+        }
+    </script>
+</body>
+
+</html>
